@@ -1,73 +1,35 @@
-import java.io.*;
+import java.io.IOException;
+import java.util.Scanner;
 
 public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        Scanner scanner = new Scanner(System.in);
+        int count = 0;
 
-    public static void main(String[] args) throws IOException, InterruptedException {
-        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        while (count < 3) {
+            System.out.print("Введите имя программы №" + (count + 1) + ": ");
+            String name = scanner.nextLine().trim();
 
-        for (int i = 0; i < 3; i++) {
-            System.out.print("Введите имя процесса (например, notepad, calc, mspaint): ");
-            String processName = reader.readLine();
-
-            Process process = startProcess(processName);
-            if (process == null) {
-                continue;
-            }
-
-            printProcessInfo(process, processName);
-
-            System.out.print("Завершить процесс? (да/нет): ");
-            String answer = reader.readLine();
-
-            if (answer != null && answer.equalsIgnoreCase("да")) {
-                stopProcess(process);
-            } else {
-                System.out.println("Процесс оставлен работать.");
-            }
-
-            System.out.println();
-        }
-
-        reader.close();
-    }
-
-    public static Process startProcess(String name) throws IOException {
-        ProcessBuilder procBuilder = new ProcessBuilder(name);
-        procBuilder.redirectErrorStream(true);
-        Process process = procBuilder.start();
-        System.out.println("Процесс " + name + " запущен.");
-        return process;
-    }
-
-    public static void printProcessInfo(Process process, String name) {
-        System.out.println("   ИНФОРМАЦИЯ О ПРОЦЕССЕ   ");
-        System.out.println("Имя процесса: " + name);
-
-        InputStream stdout = process.getInputStream();
-        InputStreamReader isrStdout = new InputStreamReader(stdout);
-        BufferedReader brStdout = new BufferedReader(isrStdout);
-
-        Thread outputThread = new Thread(() -> {
             try {
-                String line;
-                while ((line = brStdout.readLine()) != null) {
+                Process process = new ProcessBuilder(name).start();
+                // Считаем только успешные запуски
+                count++;
 
-                    System.out.println(line);
+                System.out.println("Имя программы: " + name);
+                System.out.println("PID: " + process.pid());
+                System.out.println("Процесс работает: " + process.isAlive());
+
+                System.out.print("Завершить процесс? (д/н): ");
+                String answer = scanner.nextLine().trim();
+                if (answer.equalsIgnoreCase("д") || answer.equalsIgnoreCase("да")) {
+                    process.destroy();
+                    // Ждём, пока программа закроется
+                    process.waitFor();
+                    System.out.println("Процесс завершён.");
                 }
-            } catch (IOException ignored) {
-                // Поток закрыт — нормально
+            } catch (IOException e) {
+                System.out.println("Не удалось запустить программу. Проверьте имя.");
             }
-        });
-        outputThread.setDaemon(true);
-        outputThread.start();
-
-        System.out.println("Живой: " + process.isAlive());
-        System.out.println();
-    }
-
-    public static void stopProcess(Process process) throws InterruptedException {
-        process.destroy();
-        int exitVal = process.waitFor();
-        System.out.println("Процесс завершён. Код выхода: " + exitVal);
+        }
     }
 }
